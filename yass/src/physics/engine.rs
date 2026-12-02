@@ -344,6 +344,13 @@ impl PhsyicsEngine {
         position: Vec3,
         heading: f32,
     ) -> RigidBodyHandle {
+        // Robots are modeled with the front flat for collision purposes, but
+        // mass properties are modeled as a pure cylinder so the center of mass
+        // lines up with the reported dot pattern position.
+
+        let cylinder_volume = std::f32::consts::PI
+            * (robot_config.radius * robot_config.radius)
+            * robot_config.height;
         let (bot_handle, _) = world.insert(
             RigidBodyBuilder::dynamic()
                 .rotation(Vector::new(0.0, 0.0, heading))
@@ -358,7 +365,11 @@ impl PhsyicsEngine {
                 )
                 .expect("Failed to generate robot physics mesh"),
             )
-            .mass(robot_config.mass),
+            .mass_properties(MassProperties::from_cylinder(
+                robot_config.mass / cylinder_volume,
+                robot_config.height / 2.0,
+                robot_config.radius,
+            )),
         );
         let robot_radius = robot_config.radius;
         let mouth_width = robot_config.mouth_width;
